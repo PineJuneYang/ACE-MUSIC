@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101018">
+  <title>泛音 · 音乐工作台</title>
+  <link rel="stylesheet" href="/assets/studio.css">
+  <script type="module" src="/assets/studio.js"></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="主导航">
+    <a href="/" class="brand"><span class="brand-mark" data-icon="wave"></span><span>泛音<small>FANYIN STUDIO</small></span></a>
+    <nav class="nav">
+      <button type="button" class="nav-item active" data-view="create"><span data-icon="spark"></span>创作工作台</button>
+      <button type="button" class="nav-item" data-view="library"><span data-icon="library"></span>作品库</button>
+      <button type="button" class="nav-item" data-view="favorites"><span data-icon="heart"></span>我的收藏</button>
+      <button type="button" class="nav-item" data-view="jobs"><span data-icon="clock"></span>生成队列<span id="nav-count" class="nav-count" hidden>0</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <button type="button" class="nav-item import-trigger"><span data-icon="upload"></span>导入音频</button>
+      <div class="engine-card"><span class="engine-icon" data-icon="chip"></span><div><strong>本地引擎</strong><span id="engine-detail">正在加载模型</span></div><i class="engine-light" aria-hidden="true"></i></div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <span class="location"><span data-icon="wave"></span><span id="location">创作工作台</span></span>
+    <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="搜索作品" aria-label="搜索作品"><kbd>/</kbd></label>
+    <button class="icon-button top-import import-trigger" type="button" title="导入音频" aria-label="导入音频" data-icon="upload"></button>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="composer" id="composer" aria-labelledby="composer-heading">
+      <div class="composer-title"><div class="composer-symbol" data-icon="spark"></div><div><h1 id="composer-heading">创作音乐</h1><p id="composer-subtitle">从描述、歌词或音频开始</p></div><button id="reset" class="icon-button reset-button" type="button" title="清空表单" aria-label="清空表单" data-icon="reset"></button></div>
+      <form id="create-form">
+        <div class="segments" role="group" aria-label="创作方式">
+          <button type="button" class="active" data-form-mode="simple" aria-pressed="true">快速创作</button>
+          <button type="button" data-form-mode="custom" aria-pressed="false">自定义</button>
+        </div>
+        <div id="source-panel" class="source-panel" hidden>
+          <div class="source-name"><span data-icon="disc"></span><strong id="source-name"></strong><button id="clear-source" class="icon-button" type="button" aria-label="移除源音频" data-icon="close"></button></div>
+          <label class="field">音频处理<select name="operation" id="operation"><option value="reference">参考风格</option><option value="remix">重新编曲</option><option value="replace">重做片段</option><option value="extend">续写结尾</option><option value="trim">裁剪片段</option></select></label>
+          <div class="compact-grid" id="range-fields" hidden>
+            <label class="field">开始（秒）<input name="start" id="range-start" type="number" min="0" step="0.1" value="0"></label>
+            <label class="field">结束（秒）<input name="end" id="range-end" type="number" min="0" step="0.1" value="0"></label>
+          </div>
+          <div id="region" class="region" hidden>
+            <div id="region-wave" class="region-wave" title="拖动波形选择片段" aria-hidden="true"></div>
+            <button id="preview-region" class="secondary" type="button"><span data-icon="play"></span>试听所选片段</button>
+          </div>
+          <label class="field" id="extension-field" hidden>续写长度（秒）<input name="extension" type="number" min="10" max="120" value="30"></label>
+          <label class="field" id="strength-field" hidden>保留原曲程度<input name="strength" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+        </div>
+
+        <div id="prompt-fields">
+          <label class="field-label" for="prompt">音乐描述 <span id="prompt-count">0 / 1200</span></label>
+          <textarea id="prompt" name="prompt" maxlength="1200" placeholder="描述你想听到的音乐。比如带萨克斯和柔和鼓点的深夜爵士，温暖、松弛、适合独处。"></textarea>
+          <div class="style-chips" aria-label="风格灵感">
+            <button type="button" data-style="华语流行"><i></i>华语流行</button><button type="button" data-style="Lo-fi"><i></i>Lo-fi</button><button type="button" data-style="电影配乐"><i></i>电影配乐</button><button type="button" data-style="电子"><i></i>电子</button>
+          </div>
+          <div class="setting-row"><span><i data-icon="music"></i>纯音乐</span><label class="switch"><input type="checkbox" id="instrumental" name="instrumental" aria-label="纯音乐"><span></span></label></div>
+          <div id="lyrics-fields" hidden>
+            <div class="field-label"><label for="lyrics">歌词</label><label class="small-check" id="write-option"><input type="checkbox" name="write_lyrics" id="write-lyrics"> 自动写词</label></div>
+            <textarea id="lyrics" name="lyrics" maxlength="4096" placeholder="可用 [Verse]、[Chorus]、[Bridge] 标记歌曲结构。"></textarea>
+          </div>
+        </div>
+        <div class="compact-grid" id="duration-fields">
+          <label class="field">时长（秒）<input id="duration" name="duration" type="number" min="10" max="480" step="0.1" value="120" required></label>
+          <label class="field">生成版本<select id="versions" name="versions"><option value="1">1 个版本</option><option value="2">2 个版本</option></select></label>
+        </div>
+        <details class="advanced" id="advanced"><summary><span data-icon="sliders"></span>更多设置<span class="chevron" data-icon="chevron"></span></summary>
+          <label class="field">作品名称<input name="title" id="song-title" maxlength="100" placeholder="未命名作品"></label>
+          <div class="compact-grid"><label class="field">人声语言<select name="language" id="language"><option value="unknown">自动</option><option value="zh">普通话</option><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="es">西班牙语</option><option value="fr">法语</option><option value="de">德语</option></select></label><label class="field">BPM<input name="bpm" id="bpm" type="number" min="30" max="300" placeholder="自动"></label></div>
+          <div class="compact-grid"><label class="field">导出格式<select name="format" id="format"><option value="flac">FLAC · 24 位</option><option value="wav32">WAV · 32 位浮点</option><option value="mp3">MP3</option></select></label><label class="field">种子<input name="seed" id="seed" type="number" min="0" max="4294967295" placeholder="随机"></label></div>
+          <label class="advanced-check"><input name="thinking" id="thinking" type="checkbox" checked> 启用音乐编排模型</label>
+        </details>
+        <button id="generate" class="generate" type="submit"><span data-icon="spark"></span><span id="generate-text">生成音乐</span><span class="generate-arrow" data-icon="arrow"></span></button>
+        <button class="attach import-trigger" type="button"><span data-icon="plus"></span> 添加参考音频</button>
+        <p id="form-message" class="form-message" role="status" hidden></p>
+      </form>
+    </section>
+
+    <section class="library" aria-labelledby="library-title">
+      <div class="hero"><div class="hero-content"><span class="hero-label"><i></i> 本地工作区</span><h2 id="library-title">作品库</h2><p id="library-summary">正在读取本地作品</p></div></div>
+      <div class="library-heading"><div><h2 id="section-title">最近作品</h2><span id="track-count" class="count"></span></div><button class="secondary import-trigger" type="button"><span data-icon="upload"></span> 导入音频</button></div>
+      <div class="list-filters" id="filters" role="group" aria-label="作品筛选"><button type="button" class="active" data-filter="all">全部作品</button><button type="button" data-filter="generated">已生成</button><button type="button" data-filter="uploaded">已导入</button><button type="button" data-filter="archived">已归档</button></div>
+      <div id="jobs" class="jobs" hidden></div>
+      <div id="tracks" class="tracks"></div>
+      <div id="empty" class="empty" hidden><span data-icon="library"></span><h3 id="empty-title">作品库还是空的</h3><p id="empty-text">生成或导入一首歌，就能在这里试听和编辑。</p></div>
+    </section>
+  </main>
+
+  <footer class="player" aria-label="播放器">
+    <div class="now-playing"><span id="player-cover" class="cover cover-default" data-icon="disc"></span><div><strong id="player-title">未选择曲目</strong><span id="player-subtitle">在作品库选择一首歌</span></div><button type="button" class="icon-button" id="player-favorite" aria-label="收藏" title="收藏" data-icon="heart" disabled></button></div>
+    <div class="transport"><div class="transport-buttons"><button class="icon-button" id="previous" type="button" aria-label="上一首" data-icon="previous" disabled></button><button id="play" type="button" class="transport-play" aria-label="播放" data-icon="play" disabled></button><button class="icon-button" id="next" type="button" aria-label="下一首" data-icon="next" disabled></button></div><div class="seek-row"><time id="current">0:00</time><div class="seek"><canvas id="waveform" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度" disabled></div><time id="total">0:00</time></div></div>
+    <div class="volume"><button id="mute" type="button" class="icon-button" title="静音" aria-label="静音" data-icon="volume"></button><input id="volume" type="range" min="0" max="100" value="85" aria-label="音量"><a id="download-current" class="icon-button" aria-label="下载当前作品" title="下载当前作品" data-icon="download" hidden></a></div>
+    <audio id="audio" preload="metadata"></audio>
+  </footer>
+
+  <input type="file" id="upload" accept=".wav,.flac,.mp3,.ogg" hidden>
+  <dialog id="track-dialog"><form method="dialog" id="dialog-form"><div class="dialog-head"><h2 id="dialog-title">作品信息</h2><button class="icon-button" type="submit" value="cancel" aria-label="关闭" data-icon="close"></button></div><label class="field">名称<input id="edit-title" maxlength="100" required></label><div id="track-info" class="track-info"></div><pre id="track-lyrics" class="track-lyrics" hidden></pre><div class="dialog-actions"><button class="secondary" type="submit" value="cancel">取消</button><button class="primary" type="submit" value="save">保存</button></div></form></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
