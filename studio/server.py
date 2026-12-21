@@ -143,7 +143,10 @@ def create_app() -> FastAPI:
         if request.mode == "trim":
             options["versions"] = 1
         job_id = uuid4().hex
-        catalog.add_job(job_id, options)
+        try:
+            catalog.add_job(job_id, options)
+        except KeyError as exc:
+            raise HTTPException(404, "源音频已删除，请重新选择") from exc
         worker.submit(run_job, job_id, options, source)
         return {"id": job_id}
 
@@ -174,6 +177,22 @@ def create_app() -> FastAPI:
         path = Path(track["path"])
         filename = re.sub(r'[\x00-\x1f<>:"/\\|?*]', "_", track["title"]) + path.suffix
         return FileResponse(path, filename=filename, content_disposition_type="attachment" if download else "inline")
+
+    @app.delete("/api/tracks/{track_id}")
+    def delete_track(track_id: str):
+        """Remove a library entry and its audio while protecting active source jobs."""
+        try:
+            catalog.delete_track(track_id)
+        except KeyError as exc:
+            raise HTTPException(404, "找不到这首作品") from exc
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(403, "无法删除音频，请检查文件位置、权限或占用情况") from exc
+        except OSError as exc:
+            LOG.exception("Studio track deletion failed")
+            raise HTTPException(500, "无法删除音频文件，请稍后重试") from exc
+        return {"ok": True}
 
     @app.post("/api/uploads", status_code=201)
     def upload(file: UploadFile):

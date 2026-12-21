@@ -25,6 +25,7 @@ const paths = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   edit: '<path d="m4 16-1 5 5-1L21 7l-4-4L4 16ZM14 6l4 4"/>',
   archive: '<path d="M5 8v12h14V8M3 4h18v4H3zm6 8h6"/>',
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
   cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3"/>',
 };

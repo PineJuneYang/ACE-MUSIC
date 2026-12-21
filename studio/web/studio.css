@@ -177,6 +177,7 @@ summary svg { width: 15px; height: 15px; }
 .menu { position: absolute; z-index: 8; right: 0; top: 34px; width: 160px; padding: 4px; background: #242132; border: 1px solid #42364f; border-radius: 9px; box-shadow: 0 8px 25px #09070fbf; }
 .menu button, .menu a { display: flex; width: 100%; align-items: center; gap: 8px; background: transparent; border: 0; color: #e0d9e8; font-size: 12px; text-align: left; padding: 6px 8px; border-radius: 5px; }
 .menu button:hover, .menu a:hover { background: #382a4b; }
+.menu button.danger, .menu button.danger svg { color: #fa8698; }
 .menu svg { width: 14px; height: 14px; color: #bd9ef5; }
 .jobs { display: grid; gap: 7px; margin-bottom: 10px; }
 .job { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid #4c395f; border-radius: 9px; background: #221b2c; }

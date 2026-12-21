@@ -1,6 +1,6 @@
 import {fillIcons, icon} from "./icons.js";
-import {configureComposer, reuse, setEngineOptions, showMessage, useSource} from "./compose.js";
-import {configurePlayer, playRegion, playTrack, playing, selectedTrack, timecode, updateTrackList} from "./player.js";
+import {configureComposer, removeSource, reuse, setEngineOptions, showMessage, useSource} from "./compose.js";
+import {configurePlayer, playRegion, playTrack, playing, releaseTrack, selectedTrack, timecode, updateTrackList} from "./player.js";
 
 const $ = (id) => document.getElementById(id);
 const labels = {create: "创作工作台", library: "作品库", favorites: "我的收藏", jobs: "生成队列"};
@@ -57,6 +57,17 @@ async function updateTrack(track, patch, message) {
   } catch (error) { notify(error.message); }
 }
 
+async function deleteTrack(track) {
+  if (!window.confirm(`确定删除「${track.title}」吗？\n作品及对应音频文件将被删除，无法恢复。`)) return;
+  releaseTrack(track.id);
+  try {
+    await request(`/api/tracks/${encodeURIComponent(track.id)}`, {method: "DELETE"});
+    removeSource(track.id);
+    await refresh();
+    notify("作品已删除");
+  } catch (error) { notify(error.message); }
+}
+
 function chooseView(next) {
   view = next;
   filter = "all";
@@ -91,6 +102,7 @@ function trackMenu(track) {
     button.append(document.createTextNode(title));
     button.onclick = () => { dropdown.open = false; click(); };
     menu.append(button);
+    return button;
   };
   if (track.archived) {
     item("恢复到作品库", "archive", () => updateTrack(track, {archived: false}, "已恢复到作品库"));
@@ -109,6 +121,7 @@ function trackMenu(track) {
   download.href = `/api/audio/${encodeURIComponent(track.id)}?download=true`;
   download.innerHTML = `${icon("download")}下载 ${track.format}`;
   menu.append(download);
+  item("删除作品", "trash", () => deleteTrack(track)).classList.add("danger");
   dropdown.append(summary, menu);
   dropdown.addEventListener("toggle", () => {
     if (dropdown.open) document.querySelectorAll(".track-menu[open]").forEach(other => { if (other !== dropdown) other.open = false; });

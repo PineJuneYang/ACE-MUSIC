@@ -58,6 +58,13 @@ export function showMessage(message) {
   $("form-message").hidden = !message;
 }
 
+export function removeSource(trackId) {
+  if (source?.id !== trackId) return;
+  source = null;
+  refresh();
+  showMessage("源音频已删除，请重新选择音频或直接创作。");
+}
+
 export function useSource(track, operation = "reference") {
   source = track;
   kind = "custom";

@@ -44,6 +44,8 @@ class Catalog:
         self.data = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {
             "tracks": {}, "jobs": {}, "samples_imported": False,
         }
+        self.data.setdefault("deleted_paths", [])
+        self.data.setdefault("deleted_audio", {})
         for job in self.data["jobs"].values():
             if job["status"] in {"queued", "running"}:
                 job.update(status="failed", message="服务已重启，可以重新提交任务。")
@@ -69,13 +71,18 @@ class Catalog:
     def import_previous_tracks(self):
         """Make prior ACE-Step generations playable in the new workspace."""
         known = [Path(track["path"]) for track in self.data["tracks"].values()]
-        seen = set(known)
+        seen = {path.resolve() for path in known} | {
+            Path(path) for path in self.data["deleted_paths"]
+        }
         by_size = {}
         for path in known:
             if path.is_file():
                 by_size.setdefault(path.stat().st_size, []).append(path)
         for path in sorted(self.outputs.glob("batch_*/*"), key=lambda item: item.stat().st_mtime):
             if path.suffix.lower() not in FORMATS or not path.is_file() or path.resolve() in seen:
+                continue
+            deleted = self.data["deleted_audio"].get(str(path.stat().st_size), ())
+            if deleted and self.digest(path) in deleted:
                 continue
             duplicates = by_size.get(path.stat().st_size, ())
             if any(self.digest(candidate) == self.digest(path) for candidate in duplicates):
@@ -135,9 +142,39 @@ class Catalog:
             self.data["tracks"][track_id].update(changes)
             self.save()
 
+    def delete_track(self, track_id: str) -> None:
+        """Delete one audio file and record, unless an active job uses it as a source."""
+        with self.lock:
+            track = self.data["tracks"][track_id]
+            if any(job["status"] in {"queued", "running"}
+                   and job["options"].get("source") == track_id
+                   for job in self.data["jobs"].values()):
+                raise ValueError("该作品正在被生成任务使用，请等待任务完成或取消排队任务")
+            path = Path(track["path"]).resolve()
+            if not path.is_relative_to(self.outputs.resolve()) or path.suffix.lower() not in FORMATS:
+                raise PermissionError("无法删除作品目录之外的音频")
+            shared = any(item["id"] != track_id and Path(item["path"]).resolve() == path
+                         for item in self.data["tracks"].values())
+            fingerprint = (str(path.stat().st_size), self.digest(path)) if path.is_file() and not shared else None
+            if not shared:
+                path.unlink(missing_ok=True)
+            del self.data["tracks"][track_id]
+            if str(path) not in self.data["deleted_paths"]:
+                self.data["deleted_paths"].append(str(path))
+            if fingerprint:
+                size, digest = fingerprint
+                hashes = self.data["deleted_audio"].setdefault(size, [])
+                if digest not in hashes:
+                    hashes.append(digest)
+            for job in self.data["jobs"].values():
+                job["tracks"] = [item for item in job["tracks"] if item != track_id]
+            self.save()
+
     def add_job(self, job_id, options):
         """Persist a new queued job and its reusable creation settings."""
         with self.lock:
+            if options.get("source") and options["source"] not in self.data["tracks"]:
+                raise KeyError(options["source"])
             self.data["jobs"][job_id] = {
                 "id": job_id, "options": options, "status": "queued", "progress": 0.0,
                 "message": "排队中", "created": time.time(), "tracks": [],

@@ -1,0 +1,29 @@
+# Local environments, model weights, and generated works
+.tools/
+.cache/
+.agents/
+.aws/
+.codex/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+checkpoints/
+gradio_outputs/
+datasets/
+tensorboard_logs/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.whl
+
+# Credentials and machine-specific state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+.DS_Store
+Thumbs.db

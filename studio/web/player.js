@@ -48,6 +48,25 @@ function syncPlayer() {
 export function selectedTrack() { return currentTrack?.id; }
 export function playing() { return !audio.paused; }
 
+export function releaseTrack(trackId) {
+  if (currentTrack?.id !== trackId) return;
+  currentTrack = null;
+  segmentEnd = null;
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+  $("player-title").textContent = "未选择曲目";
+  $("player-subtitle").textContent = "在作品库选择一首歌";
+  $("player-cover").className = "cover cover-default";
+  setIcon($("player-cover"), "disc");
+  $("player-favorite").classList.remove("is-favorite");
+  $("player-favorite").setAttribute("aria-pressed", "false");
+  ["play", "seek", "player-favorite", "previous", "next"].forEach(id => { $(id).disabled = true; });
+  $("download-current").hidden = true;
+  $("download-current").removeAttribute("href");
+  syncPlayer();
+}
+
 export function playTrack(track) {
   segmentEnd = null;
   if (track.id === currentTrack?.id) {
@@ -90,6 +109,7 @@ function togglePlayback() {
 }
 
 export function updateTrackList(tracks) {
+  if (currentTrack && !tracks.some(track => track.id === currentTrack.id)) releaseTrack(currentTrack.id);
   trackList = tracks.filter(track => !track.archived);
   currentTrack = trackList.find(track => track.id === currentTrack?.id) || currentTrack;
   if (!currentTrack && trackList.length) {
